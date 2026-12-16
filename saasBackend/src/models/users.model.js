@@ -35,7 +35,7 @@ const userSchema=new Schema({
     },
     role: {
       type: String,
-      enum: ["Owner", "Admin", "Manager", "Employee"],
+      enum: ["Owner", "Admin", "Hr", "Manager", "Employee"],
       default: "Employee",
     },
     organisationId:{

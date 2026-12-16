@@ -277,17 +277,21 @@ const refreshToken=asyncHandler(async (req,res) => {
 
 const changeUserRole=asyncHandler(async (req,res) => {
   const {userId}=req.params
-  const roles=req.body
+  const {role : newRole}=req.body
   const caller=req.user
 
-  if(!ROLES.includes(roles)){
+  if(!ROLES.includes(newRole)){
+    console.log(newRole)
     throw new ApiError(400,"Invalid role."); 
   }
+  console.log(userId)
+  console.log(caller)
 
   const target= await User.findOne({
-    id:userId,
+    _id:userId,
     organisationId:caller.organisationId
   });
+  console.log(target)
   if(!target){
     throw new ApiError(404,"User not found");
   }
@@ -313,7 +317,7 @@ const changeUserRole=asyncHandler(async (req,res) => {
   .json(new ApiResponse(200,{_id:target._id,role: target.role},"Role updated."))
 })
 
-const chnagePassword=asyncHandler(async (req,res) => {
+const chnagePassword=asyncHandler(async (req,res) => {        
   const {password,newPassword,confirmPassword}=req.body;
   if(!newPassword||!confirmPassword||!password){
     throw new ApiError(400,"All fields are required.");
@@ -324,14 +328,16 @@ const chnagePassword=asyncHandler(async (req,res) => {
   if (newPassword !== confirmPassword) {
     throw new ApiError(400, "New password and confirm password do not match.");
   }
-  if (newPassword === currentPassword) {
+  if (newPassword === password) {
     throw new ApiError(400, "New password must be different from the current one.");
   }
-  const user=await User.findById(req.user._id);
+  const user=await User.findById(req.user._id).select("+password");
+  console.log(user);
   if(!user){
     throw new ApiError(404,"User not found .")
   }
-  const isCorrect = await user.isPasswordCorrect(password)
+  const isCorrect = await user.isPasswordCorrect(password);
+  console.log(isCorrect)
   if(!isCorrect){
     throw new ApiError(401,"Incorrect Password .");
   }
@@ -509,7 +515,7 @@ const cancelInvite=asyncHandler(async (req,res) => {
   }
   const user =await User.findOne({
     _id:userId,
-    organisation:req.user.organisationId,
+    organisationId:req.user.organisationId,
   });
   if(!user){
     throw new ApiError(404,"User not found.")
@@ -524,7 +530,6 @@ const cancelInvite=asyncHandler(async (req,res) => {
 }) 
 const updateMyProfile=asyncHandler(async(req,res)=>{
   const {username,name,phone}=req.body
-  const fields=[username,name,phone];
   const updates={};
   if(name!==undefined){
     if(!String(name).trim())throw new ApiError(400, "Name cannot be empty.");
@@ -537,7 +542,9 @@ const updateMyProfile=asyncHandler(async(req,res)=>{
   if(username!==undefined){
     const cleanusername=String(username).toLowerCase().trim();
     if(!cleanusername) throw new ApiError(400,"User name cannot be empty.")
+    updates.username=String(username).trim();
   }
+console.log(username)
   if(Object.keys(updates).length===0){
     throw new ApiError(400,"Nothing to update.")
   }
@@ -547,8 +554,10 @@ const updateMyProfile=asyncHandler(async(req,res)=>{
       $set:updates
     },
     {
-      new:true,runValidators:true
+      new:true,
+      runValidators:true
     }).select("-password -refreshToken")
+    console.log(user)
     return res
     .status(200)
     .json(new ApiResponse(200,user,"details updated successfully."))
@@ -569,7 +578,7 @@ const getorganisationUsers=asyncHandler(async (req,res) => {
 
   
   const filter={
-    organisation:req.user.organisationId
+    organisationId:req.user.organisationId
   }
  
   if(role){
@@ -608,13 +617,13 @@ const getorganisationUsers=asyncHandler(async (req,res) => {
 })
 // check it before use 
 const getUserProfile=asyncHandler(async(req,res)=>{
-  const {username}=(req.params.username||"").toLowerCase().trim();
-  if(!username?.trim()){
-    throw new ApiError(400,"Username is required.");
-  }
+  const username = String(req.params.username || "").toLowerCase().trim();
+if (!username) {
+  throw new ApiError(400, "Username is required.");
+}
   const user=await User.findOne({
     username,
-    organisation:req.user.organisationId
+    organisationId:req.user.organisationId
   }).select("-password  -refreshToken -passwordResetToken -passwordResetExpires")
   if(!user){
     throw new ApiError(404,"user Not found");    
@@ -679,7 +688,7 @@ const toggleUserActive = asyncHandler(async (req, res) => {
 });
 export {
     // sendEmail,
-    registerUser,
+    
     registerorganisation,
     loginUser,
     refreshToken,
@@ -693,5 +702,7 @@ export {
     getorganisationUsers,
     updateMyProfile,
     toggleUserActive,
+    changeUserRole,
+    logoutUser
     
 }

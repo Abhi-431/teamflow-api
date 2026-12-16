@@ -1,11 +1,10 @@
-import { useImperativeHandle } from "react";
-import { User } from "../models/users.model";
+import { User } from "../models/users.model.js";
 
 const sameId=(a,b)=>(String(a)===String(b));
 
 
 export const canViewProject=(user,project,team)=>
-["Owner","Hr","Admin"].includes(useImperativeHandleser.roles)|| 
+["Owner","Hr","Admin"].includes(User.roles)|| 
 project.members.some((id)=>sameId(id,user._id))||
 sameId(team.managerId,user._id)
 

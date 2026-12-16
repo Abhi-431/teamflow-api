@@ -48,7 +48,7 @@ const projectSchema= new Schema({
         type:Date
     },
     endDate:{
-        type:Dtae
+        type:Date
     }
 },{timestamps:true})
 

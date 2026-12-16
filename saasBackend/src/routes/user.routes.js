@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { registerUser,
+import {
     registerorganisation,
     loginUser,
     refreshToken,
@@ -12,7 +12,9 @@ import { registerUser,
     getorganisationUsers,
     updateMyProfile,
     getUserProfile,
-    toggleUserActive} from "../controllers/user.controller.js";
+    toggleUserActive,
+    changeUserRole,
+    logoutUser} from "../controllers/user.controller.js";
 import { verifyJwt } from "../middlewares/auth.middleware.js";
 import { authorizeRoles } from "../middlewares/roles.middleware.js";
 const router=Router()
@@ -28,8 +30,9 @@ router.route("/change-password").post(verifyJwt,chnagePassword);
 router.route("/forgot-password").post(forgotPassword);
 router.route("/reset-password/:token").post(resetPassword);
 router.route("/").get(verifyJwt, authorizeRoles("Owner", "Admin", "Hr"), getorganisationUsers);
-js
 router.route("/me").patch(verifyJwt, updateMyProfile);
 router.route("/profile/:username").get(verifyJwt, getUserProfile);
 router.route("/toggle-active/:userId").patch(verifyJwt, authorizeRoles("Owner", "Admin"), toggleUserActive);
+router.route("/:userId/change-role").patch(verifyJwt,authorizeRoles("Owner", "Admin"),changeUserRole);
+router.route("/logout").post(verifyJwt,logoutUser);
 export default router;

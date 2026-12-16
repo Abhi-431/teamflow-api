@@ -1,7 +1,7 @@
 import mongoose,{Schema} from "mongoose";
 
-const TASK_STATUS=["Todo","In Progress","Done"];
-const TASK_PRIORITY=["low","medium","high"]
+export const TASK_STATUS=["Todo","In Progress","Done"];
+ export const TASK_PRIORITY=["low","medium","high"]
 
 const taskSchema= new Schema({
     title:{
@@ -15,7 +15,7 @@ const taskSchema= new Schema({
     },
     status:{
         type:String,
-        enum:TAsk_STATUS,
+        enum:TASK_STATUS,
         default:"Todo"
     },
     priority:{

@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { verifyJwt } from "../middlewares/auth.middleware.js";
 import { authorizeRoles } from "../middlewares/roles.middleware.js";
-import { createProject, deleteProject, getMyProjects, getProjectById, getProjects, updateProject } from "../controllers/project.controller.js";
+import { createProject, deleteProject, getMyProjects, getProjects, updateProject,updateProjectStatus,changeProjectLead,addProjectMember,removeProjectMember } from "../controllers/project.controller.js";
 
 
 const router=Router()
@@ -14,7 +14,6 @@ router.route("/my")
    .get(getMyProjects)
 
 router.route("/:projectId")
-   .get(getProjectById)
    .patch(updateProject)
    .delete(deleteProject)
 router.route("/:projectId/status").patch(updateProjectStatus);

@@ -1,13 +1,13 @@
 import { isValidObjectId } from "mongoose";
-import { asyncHandler } from "../utility/AsyncHandler";
-import { ApiError } from "../utility/ApiError";
-import { Team } from "../models/team.model";
-import { canManageTeam } from "../utility/teamAccess";
-import { User } from "../models/users.model";
-import { Project, PROJECT_STATUS } from "../models/project.model";
-import { ApiResponse } from "../utility/ApiResponse";
-import { canManageProject } from "../utility/projectAccess";
-import { Task } from "../models/task.model";
+import { asyncHandler } from "../utility/AsyncHandler.js";
+import { ApiError } from "../utility/ApiError.js";
+import { Team } from "../models/team.model.js";
+import { canManageTeam } from "../utility/teamAccess.js";
+import { User } from "../models/users.model.js";
+import { Project, PROJECT_STATUS } from "../models/project.model.js";
+import { ApiResponse } from "../utility/ApiResponse.js";
+import { canManageProject } from "../utility/projectAccess.js";
+import { Task } from "../models/task.model.js";
 
 const SEE_ALL_ROLES = ["Owner", "Admin", "Hr"];
 
@@ -336,7 +336,6 @@ export{
    createProject,
   getProjects,
   getMyProjects,
-  getProjectById,
   updateProject,
   updateProjectStatus,
   changeProjectLead,

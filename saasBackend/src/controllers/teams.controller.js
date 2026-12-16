@@ -1,10 +1,10 @@
 import mongoose, { isValidObjectId } from "mongoose";
-import { ApiError } from "../utility/ApiError";
-import { asyncHandler } from "../utility/AsyncHandler";
-import { User } from "../models/users.model";
-import { Team } from "../models/team.model";
-import { ApiResponse } from "../utility/ApiResponse";
-import { canManageTeam, canViewTeam } from "../utility/teamAccess";
+import { ApiError } from "../utility/ApiError.js";
+import { asyncHandler } from "../utility/AsyncHandler.js";
+import { User } from "../models/users.model.js";
+import { Team } from "../models/team.model.js";
+import { ApiResponse } from "../utility/ApiResponse.js";
+import { canManageTeam, canViewTeam } from "../utility/teamAccess.js";
 
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
