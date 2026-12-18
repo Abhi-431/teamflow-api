@@ -1,13 +1,19 @@
-import React from 'react'
-import Navbar from '../components/Navbar'
+import Navbar from "../components/Navbar";
+import Hero from "../components/Hero";
+import HowItWorks from "../components/HowItWorks";
+import Features from "../components/Features";
+import Footer from "../components/Footer";
 
-const Home = () => {
+function Home() {
   return (
-    <div>
-        <Navbar/>
-      Hello
-    </div>
-  )
+    <main className="min-h-screen bg-[#080b14] text-white">
+      <Navbar />
+      <Hero />
+      <Features/>
+      <HowItWorks/>
+      <Footer/>
+    </main>
+  );
 }
 
-export default Home
+export default Home;
