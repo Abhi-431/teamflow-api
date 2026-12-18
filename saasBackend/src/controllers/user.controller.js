@@ -12,6 +12,7 @@ import { ROLES,CAN_ASSIGN,ROLE_RANK } from "../utility/roles.js";
 import crypto from "crypto"
 
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// Access and refresh token created here.
 
 const generateAccessAndRefreshToken=async (userId) => {
   try {
@@ -27,8 +28,10 @@ const generateAccessAndRefreshToken=async (userId) => {
     }
 }
 
-
+//All allowed roles in each controller .
 const ALLOWED_ROLES=["Owner","Admin","Manager","Hr"];
+
+// Register organisation as an organisation owner.
 const registerorganisation = asyncHandler(async (req, res) => {
   const { organisationName, name, username, email, password, phone } = req.body;
 
@@ -113,7 +116,7 @@ return res
 
 
 
-
+// Creating user via organisation only Owner and Admin are allowed.
 const createUserViaorganisation=asyncHandler(async (req,res) => {
 
   const {email,name,phone}=req.body
@@ -202,7 +205,7 @@ const setupLink = `${process.env.FRONTEND_URL}/reset-password/${rawToken}`;
 });
 
 
-
+// Login user using email/username and password.
 const loginUser=asyncHandler(async(req,res)=>{
 const {email,username,password}=req.body;
 if(!email && !username){
@@ -234,7 +237,7 @@ return res
 });
 
 
-
+//Refresh both access and refreshtoken .
 const refreshToken=asyncHandler(async (req,res) => {
   const token= req.cookies?.refreshToken || req.body?.refreshToken
   if(!token){
@@ -274,7 +277,7 @@ const refreshToken=asyncHandler(async (req,res) => {
  }
 })
 
-
+// Admin and Owner can promote or demote the role of every employee.
 const changeUserRole=asyncHandler(async (req,res) => {
   const {userId}=req.params
   const {role : newRole}=req.body
@@ -317,6 +320,7 @@ const changeUserRole=asyncHandler(async (req,res) => {
   .json(new ApiResponse(200,{_id:target._id,role: target.role},"Role updated."))
 })
 
+// if you have previous password you can change your current pass.
 const chnagePassword=asyncHandler(async (req,res) => {        
   const {password,newPassword,confirmPassword}=req.body;
   if(!newPassword||!confirmPassword||!password){
@@ -389,9 +393,13 @@ const chnagePassword=asyncHandler(async (req,res) => {
 //     );
 // });
 
+
+// Hashtoken can create a hash.
 const hashToken = (token) =>
   crypto.createHash("sha256").update(token).digest("hex");
 
+
+// Forget pass send a link on your mail.
 const forgotPassword = asyncHandler(async (req, res) => {
   const email = String(req.body.email || "").toLowerCase().trim();
   if (!email) throw new ApiError(400, "Email is required.");
@@ -433,7 +441,7 @@ const forgotPassword = asyncHandler(async (req, res) => {
 
   return res.status(200).json(genericResponse);
 });
-
+// Reset password reset your password.
 const resetPassword = asyncHandler(async (req, res) => {
   const { token } = req.params;
   const { password, confirmPassword } = req.body;
@@ -465,7 +473,7 @@ const resetPassword = asyncHandler(async (req, res) => {
     .status(200)
     .json(new ApiResponse(200, null, "Password updated. Please log in."));
 });
-
+// owner can resend invite to the user.
 const resendInvite=asyncHandler(async (req,res) => {
   const {userId}=req.params
   if(!mongoose.isValidObjectId(userId)){
@@ -508,6 +516,7 @@ const resendInvite=asyncHandler(async (req,res) => {
     .json(new ApiResponse(200, null, "Invite email sent again."));
 
 })
+// Owner can cancel invite or togetherly delete user .
 const cancelInvite=asyncHandler(async (req,res) => {
   const {userId}=req.params
   if(!mongoose.isValidObjectId(userId)){
@@ -528,6 +537,7 @@ const cancelInvite=asyncHandler(async (req,res) => {
   .status(200)
   .json(new ApiResponse(200,null,"Invite cancelled and user removed."))
 }) 
+// Update data like name username or phone.
 const updateMyProfile=asyncHandler(async(req,res)=>{
   const {username,name,phone}=req.body
   const updates={};
@@ -569,7 +579,7 @@ console.log(username)
   }
   
 })
-// learn paginate before executing it 
+// learn paginate before executing it .
 const getorganisationUsers=asyncHandler(async (req,res) => {
 
   const page=Math.max(parseInt(req.query.page) || 1,1);
@@ -615,7 +625,7 @@ const getorganisationUsers=asyncHandler(async (req,res) => {
     },"User fetched Successfully."
 ))
 })
-// check it before use 
+// check it before use .
 const getUserProfile=asyncHandler(async(req,res)=>{
   const username = String(req.params.username || "").toLowerCase().trim();
 if (!username) {
@@ -632,6 +642,7 @@ if (!username) {
   .status(200)
   .json(new ApiResponse(200,user,"User fetched successfully."))
 })
+// Logout the current user.
 const logoutUser=asyncHandler(async(req,res)=>{
   await User.findByIdAndUpdate(req.user._id,{
     $unset:{
@@ -650,6 +661,7 @@ const logoutUser=asyncHandler(async(req,res)=>{
   .clearCookie("refreshToken",options)
   .json(new ApiResponse(200,{},"Userlogout successfully."))
 })
+// Toggle the active status of current user .
 const toggleUserActive = asyncHandler(async (req, res) => {
   const { userId } = req.params;
 
