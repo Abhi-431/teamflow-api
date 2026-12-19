@@ -1,7 +1,12 @@
 import React from 'react'
 import {Layers, RollerCoaster} from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 
 const Navbar = () => {
+  const navigate=useNavigate();
+  const handleClick=()=>{
+    navigate("/login");
+  }
   return (
     <nav className='w-full border-b border-white/10'>
         <div className='max-w-7xl mx-auto px-6 h-20 flex justify-between items-center'>
@@ -27,7 +32,9 @@ const Navbar = () => {
                 </a>
 
              </div>
-             <button className='bg-violet-600 hover:bg-violet-500 roundel-lg py-2.5 px-5 transition text-sm font-semibold'>
+             <button 
+             onClick={handleClick}
+             className='bg-violet-600 hover:bg-violet-500 roundel-lg py-2.5 px-5 transition text-sm font-semibold'>
                 Get Started
              </button>
 

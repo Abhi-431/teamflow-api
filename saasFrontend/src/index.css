@@ -9,3 +9,13 @@ body {
   color: #f9fafb;
   font-family: Inter, sans-serif;
 }
+.hide-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}

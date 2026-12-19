@@ -1,7 +1,11 @@
 
 import { ArrowRight, Play, CheckCircle2 } from "lucide-react";
-
+import { useNavigate } from "react-router-dom";
 function Hero() {
+  const navigate=useNavigate();
+  const handlesubmit=()=>{
+    navigate("/login")
+  }
   return (
     <section className="relative overflow-hidden">
 
@@ -51,7 +55,8 @@ function Hero() {
           {/* Buttons */}
           <div className="flex flex-wrap gap-4 mt-8">
 
-            <button className="flex items-center gap-2
+            <button onClick={handlesubmit}
+             className="flex items-center gap-2
               bg-violet-600 hover:bg-violet-500
               px-6 py-3 rounded-xl font-semibold transition">
 

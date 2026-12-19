@@ -1,14 +1,25 @@
-import { useAuth } from "../context/AuthContext";
+import Sidebar from "../components/dashboard/Sidebar";
+import DashboardNavbar from "../components/dashboard/DashboardNavbar";
 
-export default function Dashboard() {
-  const { user, logout } = useAuth();
+const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
   return (
-    <div className="p-8">
-      <h1 className="text-2xl font-semibold">Welcome, {user?.name}</h1>
-      <p className="text-gray-600">Role: {user?.role}</p>
-      <button onClick={logout} className="mt-4 bg-sky-400 text-white px-4 py-2 rounded-lg">
-        Logout
-      </button>
+    <div className="min-h-screen bg-[#080b14] text-white flex">
+
+      {/* Left Sidebar */}
+      <Sidebar />
+
+      {/* Main Area */}
+      <div className=" min-w-0">
+
+        <DashboardNavbar />
+
+        <main className="p-6">
+          {children}
+        </main>
+
+      </div>
     </div>
   );
-}
+};
+
+export default DashboardLayout;

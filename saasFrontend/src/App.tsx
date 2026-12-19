@@ -16,7 +16,7 @@ function App() {
         path="/"
         element={
           
-            <Dashboard />
+            <Dashboard children={undefined} />
         }
       />
   </Routes>
