@@ -23,8 +23,8 @@ app.get("/", (req, res) => {
     res.send("Server is up and running!");
 });
 app.use("/api/v1/users", userRouter);
-app.use("api/v1/teams",teamRouter);
-app.use("api/v1/projects",projectRouter);
-app.use("api/v1/tasks",taskRouter);
+app.use("/api/v1/teams",teamRouter);
+app.use("/api/v1/projects",projectRouter);
+app.use("/api/v1/tasks",taskRouter);
 
 export default app;

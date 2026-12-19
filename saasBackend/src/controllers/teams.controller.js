@@ -32,7 +32,14 @@ const loadTeams=async(req,teamId)=>{
     if(!isValidObjectId(teamId)){
         throw new ApiError(400,"Invalid team id .")
     }
-    const team= await Team.findOne()
+    const team= await Team.findOne({
+        _id:teamId,
+        organisationId:req.user.organisationId
+    })
+     if (!team) {
+    throw new ApiError(404, "Team not found.");
+  }
+    return team;
 }
 const createTeam=asyncHandler(async(req,res)=>{
     const {name,description,managerId}=req.body;
@@ -42,7 +49,9 @@ const createTeam=asyncHandler(async(req,res)=>{
     if(!managerId){
         throw new ApiError(400,"Manager is required for creating a team .");
     }
+    console.log("Ho")
     const manager= await loadUsableUser(req, managerId);
+    console.log("Hello")
     if(!MANAGER_ROLES.includes(manager.role)){
         throw new ApiError(400,"This user cannot be a team manager .");
     }
@@ -51,7 +60,7 @@ const createTeam=asyncHandler(async(req,res)=>{
         team =await Team.create({
             name:String(name).trim(),
             description:description?String(description).trim() : "",
-            organisationId:req.user.organizationId,
+            organisationId:req.user.organisationId,
             managerId:manager._id,
             members:[manager._id]
         })
@@ -68,7 +77,7 @@ const createTeam=asyncHandler(async(req,res)=>{
 
 
 const getTeams=asyncHandler(async(req, res)=>{
-    const filter={organisationId:req.user.organizationId};
+    const filter={organisationId:req.user.organisationId};
     const {search}=req.query
     if(search && search.trim()){
         filter.name=new RegExp(escapeRegex(search.trim(),"i"));
@@ -76,36 +85,43 @@ const getTeams=asyncHandler(async(req, res)=>{
     if(!SEE_ALL_ROLES.includes(req.user.role)){
         filter.members=req.user._id;
     }
-    const teams= await Team.find(filter)
-    .populate("managerId","name username")
-    .sort({name:1})
-    .lean();
-
-    const data=teams.map((t)=>({
-        _id:t._id,
-        name:t.name,
-        description:t.description,
-        manager:t.managerId,
-        memberCount:t.members.length,
-    }))
-    return res
-    .status(200)
-    .json(new ApiResponse(200, data,"Teams fetched successfullly."))
-})
-const getMyTeams = asyncHandler(async (req, res) => {
-  const teams = await Team.find({
-    organisationId: req.user.organisationId,
-    members: req.user._id,
-  })
+    const teams = await Team.find(filter)
     .populate("managerId", "name username")
-    .sort({ name: 1 })
-    .lean();
+    .populate("members", "name username role")
+    .sort({ createdAt: -1 });
 
   const data = teams.map((t) => ({
     _id: t._id,
     name: t.name,
     description: t.description,
     manager: t.managerId,
+    members: t.members,
+    memberCount: t.members.length,
+  }));
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, data, "Teams fetched successfully."));
+})
+const getMyTeams = asyncHandler(async (req, res) => {
+    console.log("me:", req.user._id, "| org:", req.user.organisationId);
+console.log("all teams in org:", await Team.countDocuments({ organisationId: req.user.organisationId }));
+  const teams = await Team.find({
+    organisationId: req.user.organisationId,
+    $or: [{ members: req.user._id }, { managerId: req.user._id }],
+  })
+    .populate("managerId", "name username")
+    .populate("members","name username")
+    .sort({ name: 1 })
+    .lean();
+    console.log(teams)
+
+  const data = teams.map((t) => ({
+    _id: t._id,
+    name: t.name,
+    description: t.description,
+    manager: t.managerId,
+    members:t.members,
     memberCount: t.members.length,
   }));
 
@@ -169,7 +185,7 @@ const deleteTeam=asyncHandler(async(req,res)=>{
 })
 
 const addMember=asyncHandler(async(req,res)=>{
-    const team=await loadTeams(req,req.params.temaId);
+    const team=await loadTeams(req,req.params.teamId);
     if(!canManageTeam(req.user,team)){
         throw new ApiError(403,"You are not allowed to add members to this team.");
     }
