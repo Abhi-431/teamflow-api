@@ -45,7 +45,7 @@ const Sidebar = () => {
   return (
     <aside className='bg-[#0d1220] min-h-screen w-64 border border-r border-slate-800 flex flex-col '>
         {/* LOGO */}
-        <div className='h-20 flex gap-3 px-6 border-b border-slate-800 '>
+        <div className='h-20 flex items-center gap-3 px-6 border-b border-slate-800 '>
             <div className='w-9 h-9 rounded-lg bg-violet-600 flex items-center justify-center tracking-tight leading-tight'>
                 <Layers size={21} className='text-white'/>
             </div>

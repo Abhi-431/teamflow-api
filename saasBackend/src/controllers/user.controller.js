@@ -8,28 +8,28 @@ import jwt from "jsonwebtoken";
 import { Sessions } from "../models/session.model.js";
 import { generateTempPassword, generateUsername } from "../utility/generateUsername.js";
 import { sendEmail } from "../utility/sendEmail.js";
-import { ROLES,CAN_ASSIGN,ROLE_RANK } from "../utility/roles.js";
+import { ROLES, CAN_ASSIGN, ROLE_RANK } from "../utility/roles.js";
 import crypto from "crypto"
 
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // Access and refresh token created here.
 
-const generateAccessAndRefreshToken=async (userId) => {
+const generateAccessAndRefreshToken = async (userId) => {
   try {
-    const user=await User.findById(userId)
-    const refreshToken= user.getRefreshToken()
-    const accessToken=user.getAccessToken()
-    user.refreshToken=refreshToken
-    await user.save({validateBeforeSave:false})
-    return {accessToken,refreshToken}
-  
-    } catch (error) {
-        throw new ApiError(500,"Something went wrong while generating access and refresh token")
-    }
+    const user = await User.findById(userId)
+    const refreshToken = user.getRefreshToken()
+    const accessToken = user.getAccessToken()
+    user.refreshToken = refreshToken
+    await user.save({ validateBeforeSave: false })
+    return { accessToken, refreshToken }
+
+  } catch (error) {
+    throw new ApiError(500, "Something went wrong while generating access and refresh token")
+  }
 }
 
 //All allowed roles in each controller .
-const ALLOWED_ROLES=["Owner","Admin","Manager","Hr"];
+const ALLOWED_ROLES = ["Owner", "Admin", "Manager", "Hr"];
 
 // Register organisation as an organisation owner.
 const registerorganisation = asyncHandler(async (req, res) => {
@@ -51,9 +51,19 @@ const registerorganisation = asyncHandler(async (req, res) => {
     $or: [{ email: email.toLowerCase().trim() }, { username: username.trim() }],
   });
   if (existingUser) {
-    throw new ApiError(409,"User with email or username exists.")
+    throw new ApiError(409, "User with email or username exists.")
   }
-
+  const avatarLocalPath = req.files?.avatar[0]?.path;//read it
+  //console.log(avatarLocalPath)
+  const CoverImageLocalPath = req.files?.coverImage[0]?.path;//read it
+  if (!avatarLocalPath) {
+    throw new ApiError(400, "Avatar file is required");
+  }
+  const avatar = await uploadONCloudinary(avatarLocalPath)
+  const coverImage = await uploadONCloudinary(CoverImageLocalPath)
+  if (!avatar) {
+    throw new ApiError(400, "Avatar file is required");
+  }
 
   const userId = new mongoose.Types.ObjectId();
   const orgId = new mongoose.Types.ObjectId();
@@ -64,7 +74,7 @@ const registerorganisation = asyncHandler(async (req, res) => {
     owner: userId,
   });
 
- 
+
 
   let user;
   try {
@@ -73,10 +83,12 @@ const registerorganisation = asyncHandler(async (req, res) => {
       name,
       username,
       email,
+      avatar:avatar.url,
+      coverImage:coverImage?.url||"",
       password, // hashed by the pre-save hook
       phone,
       organisationId: orgId,
-      role:"Owner"
+      role: "Owner"
     });
   } catch (error) {
     // the user failed, so remove the organisation we just created
@@ -92,23 +104,23 @@ const registerorganisation = asyncHandler(async (req, res) => {
   // 6. never send the password hash back
   const safeUser = user.toObject();
   delete safeUser.password;
-const { accessToken, refreshToken } = await generateAccessAndRefreshToken(user._id);
+  const { accessToken, refreshToken } = await generateAccessAndRefreshToken(user._id);
 
-const cookieOptions = {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
-  sameSite: "lax",
-};
+  const cookieOptions = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+  };
 
-return res
-  .status(201)
-  .cookie("accessToken", accessToken, cookieOptions)
-  .cookie("refreshToken", refreshToken, cookieOptions)
-  .json({
-    message: "organisation registered successfully",
-    user: safeUser,
-    accessToken,
-  });
+  return res
+    .status(201)
+    .cookie("accessToken", accessToken, cookieOptions)
+    .cookie("refreshToken", refreshToken, cookieOptions)
+    .json({
+      message: "organisation registered successfully",
+      user: safeUser,
+      accessToken,
+    });
 });
 
 
@@ -117,63 +129,63 @@ return res
 
 
 // Creating user via organisation only Owner and Admin are allowed.
-const createUserViaorganisation=asyncHandler(async (req,res) => {
+const createUserViaorganisation = asyncHandler(async (req, res) => {
 
-  const {email,name,phone}=req.body
-  if([email,name,phone].some((f)=>!f||!String(f).trim())){
-  throw new ApiError(409,"All fields are required.")
+  const { email, name, phone } = req.body
+  if ([email, name, phone].some((f) => !f || !String(f).trim())) {
+    throw new ApiError(409, "All fields are required.")
   }
-  const cleanEmail=String(email).toLowerCase().trim();
-  if(!/^\S+@\S+\.\S+$/.test(cleanEmail)){
-    throw new ApiError(401,"Invali email address.");  
-  }
-
-
-  if(await User.exists({email})){
-    throw new ApiError(401,"User with this email already exist.")
+  const cleanEmail = String(email).toLowerCase().trim();
+  if (!/^\S+@\S+\.\S+$/.test(cleanEmail)) {
+    throw new ApiError(401, "Invali email address.");
   }
 
-  const tempPassword=generateTempPassword();
-  
-  const rawToken=crypto.randomBytes(32).toString("hex");
-  const hashedToken=crypto.createHash("sha256").update(rawToken).digest("hex")
+
+  if (await User.exists({ email })) {
+    throw new ApiError(401, "User with this email already exist.")
+  }
+
+  const tempPassword = generateTempPassword();
+
+  const rawToken = crypto.randomBytes(32).toString("hex");
+  const hashedToken = crypto.createHash("sha256").update(rawToken).digest("hex")
   const tokenExpires = Date.now() + 48 * 60 * 60 * 1000; // 48 hours
 
 
 
-let employee; 
-for(let attempt=0;attempt<3 && !employee ; attempt++){
-  const username=await generateUsername(name,email);
-try {
-    employee = await User.create({
-    name, email, phone, username,
-    password: tempPassword,                       // hashed by the pre-save hook
-    organisationId: req.user.organisationId,
-    role: "Employee",
-    mustChangePassword: true,
-    passwordResetToken: hashedToken,
-    passwordResetExpires: tokenExpires
-  });
-} catch (error) {
-  if(error.code===11000){
-    if(error.keyPattern?.email){
-      throw new ApiError(409,"A user with this email already exist.");
+  let employee;
+  for (let attempt = 0; attempt < 3 && !employee; attempt++) {
+    const username = await generateUsername(name, email);
+    try {
+      employee = await User.create({
+        name, email, phone, username,
+        password: tempPassword,                       // hashed by the pre-save hook
+        organisationId: req.user.organisationId,
+        role: "Employee",
+        mustChangePassword: true,
+        passwordResetToken: hashedToken,
+        passwordResetExpires: tokenExpires
+      });
+    } catch (error) {
+      if (error.code === 11000) {
+        if (error.keyPattern?.email) {
+          throw new ApiError(409, "A user with this email already exist.");
+        }
+        continue;
+      }
+      throw error;
     }
-    continue;
-  }
-  throw error;
-}
 
-}
-if(!employee){
-  throw new ApiError(401,"Unable to create a unique username try again after sometime.");
-}
-const setupLink = `${process.env.FRONTEND_URL}/reset-password/${rawToken}`;
- let emailSent = true;
- try {
-  await sendEmail({
+  }
+  if (!employee) {
+    throw new ApiError(401, "Unable to create a unique username try again after sometime.");
+  }
+  const setupLink = `${process.env.FRONTEND_URL}/reset-password/${rawToken}`;
+  let emailSent = true;
+  try {
+    await sendEmail({
       to: cleanEmail,
-       subject: "Set your password to activate your account",
+      subject: "Set your password to activate your account",
       text:
         `Hi ${employee.name},\n\n` +
         `An account was created for you.\n` +
@@ -181,11 +193,11 @@ const setupLink = `${process.env.FRONTEND_URL}/reset-password/${rawToken}`;
         `${setupLink}\n\n` +
         `Your username is ${employee.username}.\n`,
     });
- } catch (error) {
-      emailSent = false;
-      console.error("Welcome email failed:", error.message);
- }
- const safeUser = employee.toObject();
+  } catch (error) {
+    emailSent = false;
+    console.error("Welcome email failed:", error.message);
+  }
+  const safeUser = employee.toObject();
   delete safeUser.password;
   delete safeUser.refreshToken;
   delete safeUser.passwordResetToken;
@@ -206,128 +218,136 @@ const setupLink = `${process.env.FRONTEND_URL}/reset-password/${rawToken}`;
 
 
 // Login user using email/username and password.
-const loginUser=asyncHandler(async(req,res)=>{
-const {email,username,password}=req.body;
-if(!email && !username){
-  throw new ApiError(401,"Email or Username is required");
-}
-const user =await User.findOne({
-  $or:[{email},{username}]
-})
-if(!user){
-  throw new ApiError(404,"User not found with this Email ir Username.");
-}
-const isPasswordValid= await user.isPasswordCorrect(password);
-if(!isPasswordValid){
-  throw new ApiError(401,"password is inCorrect");
-}
-const loggedInUser=await User.findById(user._id).select("-password -refreshToken");
-const {refreshToken,accessToken}=await generateAccessAndRefreshToken(user._id)
-const cookieOption={
-  httpOnly:true,
-  secure:true,
-  sameSite:true
-}
-return res
-.status(200)
-.cookie("refreshToken", refreshToken, cookieOption)
-.json(new ApiResponse(200,{
-                user:loggedInUser,accessToken,refreshToken
-            },"User loggedIn successfully."))
+const loginUser = asyncHandler(async (req, res) => {
+  const { email, username, password } = req.body;
+  if (!email && !username) {
+    throw new ApiError(401, "Email or Username is required");
+  }
+  console.log("hello")
+  const user = await User.findOne({
+    $or: [{ email }, { username }]
+  })
+  if (!user) {
+    throw new ApiError(404, "User not found with this Email ir Username.");
+  }
+  const isPasswordValid = await user.isPasswordCorrect(password);
+  if (!isPasswordValid) {
+    throw new ApiError(401, "password is inCorrect");
+  }
+  const loggedInUser = await User.findById(user._id).select("-password -refreshToken");
+  const { refreshToken, accessToken } = await generateAccessAndRefreshToken(user._id)
+
+  return res
+    .status(200)
+     .cookie("refreshToken", refreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+      path: "/api/v1/users/refresh-token",
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    })
+    .json(new ApiResponse(200, {
+      user: loggedInUser, accessToken, refreshToken
+    }, "User loggedIn successfully."))
 });
 
 
 //Refresh both access and refreshtoken .
-const refreshToken=asyncHandler(async (req,res) => {
-  const token= req.cookies?.refreshToken || req.body?.refreshToken
-  if(!token){
-    throw new ApiError(404,"Token not found.")
+const refreshToken = asyncHandler(async (req, res) => {
+  const token = req.cookies?.refreshToken || req.body?.refreshToken
+  if (!token) {
+    throw new ApiError(404, "Token not found.")
   }
-  
- try {
-  const decodeToken= jwt.verify(token,process.env.REFRESH_TOKEN_SECRET);
-   const user=await User.findById(decodeToken._id).select("+refreshToken")
-   if(!user){
-     throw new ApiError(401,"Invalid refreshToken");
-   }
-    if(token !== user?.refreshToken){
-          throw new ApiError(401,"Refresh Token is Expired or Invalid ");
-          
-      }
-       const options={
-          httpOnly:true,
-          secure:true
-      }
- const { accessToken, refreshToken: newRefreshToken } =
-    await generateAccessAndRefreshToken(user._id);
-  
-      return res
+
+  try {
+    const decodeToken = jwt.verify(token, process.env.REFRESH_TOKEN_SECRET);
+    const user = await User.findById(decodeToken._id).select("+refreshToken")
+    if (!user) {
+      throw new ApiError(401, "Invalid refreshToken");
+    }
+    if (token !== user?.refreshToken) {
+      throw new ApiError(401, "Refresh Token is Expired or Invalid ");
+
+    }
+    const options = {
+      httpOnly: true,
+      secure: true
+    }
+    const { accessToken, refreshToken: newRefreshToken } =
+      await generateAccessAndRefreshToken(user._id);
+
+    return res
       .status(200)
-      
-      .cookie("refreshToken",newRefreshToken,options)
+
+      .cookie("refreshToken", newRefreshToken, options)
       .json(
-          new ApiResponse(
-              200,{
-                  accessToken,refreshToken:newRefreshToken
-              },
-              "Access token Refreshed"
-          ))
- } catch (error) {
-   throw new ApiError(401,error?.message,"Invalid Refresh token");
- }
+        new ApiResponse(
+          200, {
+          accessToken, refreshToken: newRefreshToken
+        },
+          "Access token Refreshed"
+        ))
+  } catch (error) {
+    throw new ApiError(401, error?.message, "Invalid Refresh token");
+  }
 })
-
+const getMyProfile = asyncHandler(async (req, res) => {
+  console.log(req.user);
+  return res
+    .status(200)
+    .json(new ApiResponse(200, req.user, "User fetched successFully"))
+})
 // Admin and Owner can promote or demote the role of every employee.
-const changeUserRole=asyncHandler(async (req,res) => {
-  const {userId}=req.params
-  const {role : newRole}=req.body
-  const caller=req.user
+const changeUserRole = asyncHandler(async (req, res) => {
+  const { userId } = req.params
+  const { role: newRole } = req.body
+  const caller = req.user
 
-  if(!ROLES.includes(newRole)){
+  if (!ROLES.includes(newRole)) {
     console.log(newRole)
-    throw new ApiError(400,"Invalid role."); 
+    throw new ApiError(400, "Invalid role.");
   }
   console.log(userId)
   console.log(caller)
 
-  const target= await User.findOne({
-    _id:userId,
-    organisationId:caller.organisationId
+  const target = await User.findOne({
+    _id: userId,
+    organisationId: caller.organisationId
   });
   console.log(target)
-  if(!target){
-    throw new ApiError(404,"User not found");
+  if (!target) {
+    throw new ApiError(404, "User not found");
   }
 
-  if(target.role==='Owner'){
-    throw new ApiError(403,"The owner's role cannot be changed.");
+  if (target.role === 'Owner') {
+    throw new ApiError(403, "The owner's role cannot be changed.");
   }
 
-  if(target._id.equals(caller._id)){
-    throw new ApiError(403,"You cannot chnge your own role. ")
+  if (target._id.equals(caller._id)) {
+    throw new ApiError(403, "You cannot chnge your own role. ")
   }
 
-  if(ROLE_RANK[target.role]>=ROLE_RANK[caller.role]){
-    throw new ApiError(403,"You cannot change role of a user of same higher rank");
+  if (ROLE_RANK[target.role] >= ROLE_RANK[caller.role]) {
+    throw new ApiError(403, "You cannot change role of a user of same higher rank");
   }
   if (!CAN_ASSIGN[caller.role]?.includes(newRole)) {
     throw new ApiError(403, "You cannot assign this role.");
   }
-  target.role=newRole;
-  await target.save({validateBeforeSave:false});
+  target.role = newRole;
+  await target.save({ validateBeforeSave: false });
   return res
-  .status(200)
-  .json(new ApiResponse(200,{_id:target._id,role: target.role},"Role updated."))
+    .status(200)
+    .json(new ApiResponse(200, { _id: target._id, role: target.role }, "Role updated."))
 })
 
 // if you have previous password you can change your current pass.
-const chnagePassword=asyncHandler(async (req,res) => {        
-  const {password,newPassword,confirmPassword}=req.body;
-  if(!newPassword||!confirmPassword||!password){
-    throw new ApiError(400,"All fields are required.");
+const chnagePassword = asyncHandler(async (req, res) => {
+  const { password, newPassword, confirmPassword } = req.body;
+  if (!newPassword || !confirmPassword || !password) {
+    throw new ApiError(400, "All fields are required.");
   }
-  if(newPassword.length<8){
-    throw new ApiError(400,"Password must contain 8 characters.");
+  if (newPassword.length < 8) {
+    throw new ApiError(400, "Password must contain 8 characters.");
   }
   if (newPassword !== confirmPassword) {
     throw new ApiError(400, "New password and confirm password do not match.");
@@ -335,30 +355,30 @@ const chnagePassword=asyncHandler(async (req,res) => {
   if (newPassword === password) {
     throw new ApiError(400, "New password must be different from the current one.");
   }
-  const user=await User.findById(req.user._id).select("+password");
+  const user = await User.findById(req.user._id).select("+password");
   console.log(user);
-  if(!user){
-    throw new ApiError(404,"User not found .")
+  if (!user) {
+    throw new ApiError(404, "User not found .")
   }
   const isCorrect = await user.isPasswordCorrect(password);
   console.log(isCorrect)
-  if(!isCorrect){
-    throw new ApiError(401,"Incorrect Password .");
+  if (!isCorrect) {
+    throw new ApiError(401, "Incorrect Password .");
   }
-   user.password = newPassword; // hashed by the pre-save hook
+  user.password = newPassword; // hashed by the pre-save hook
   user.mustChangePassword = false;
   await user.save();
-  const {accessToken,refreshToken}=await generateAccessAndRefreshToken(user._id);
+  const { accessToken, refreshToken } = await generateAccessAndRefreshToken(user._id);
   const cookieOptions = {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
   };
   return res
-  .status(200)
-  .cookie("accessToken", accessToken, cookieOptions)
-  .cookie("refreshToken", refreshToken, cookieOptions)
-  .json(new ApiResponse(200,user,"Password changed successfully."))
+    .status(200)
+    .cookie("accessToken", accessToken, cookieOptions)
+    .cookie("refreshToken", refreshToken, cookieOptions)
+    .json(new ApiResponse(200, user, "Password changed successfully."))
 
 })
 
@@ -474,192 +494,192 @@ const resetPassword = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200, null, "Password updated. Please log in."));
 });
 // owner can resend invite to the user.
-const resendInvite=asyncHandler(async (req,res) => {
-  const {userId}=req.params
-  if(!mongoose.isValidObjectId(userId)){
-    throw new ApiError(400,"Invalid User Id .");
+const resendInvite = asyncHandler(async (req, res) => {
+  const { userId } = req.params
+  if (!mongoose.isValidObjectId(userId)) {
+    throw new ApiError(400, "Invalid User Id .");
   }
-  const  user=await User.findById({
-    _id:userId,
-    organisation:req.user.organisationId
+  const user = await User.findById({
+    _id: userId,
+    organisation: req.user.organisationId
   })
-  if(!user){
-    throw new ApiError(404,"User not found " );
+  if (!user) {
+    throw new ApiError(404, "User not found ");
   }
-  if(!user.mustChangePassword){
-    throw new ApiError(400,"User already activated his account "); 
+  if (!user.mustChangePassword) {
+    throw new ApiError(400, "User already activated his account ");
   }
-  const rawToken=crypto.randomBytes(32).toString('hex')
+  const rawToken = crypto.randomBytes(32).toString('hex')
   user.passwordResetToken = hashToken(rawToken);
   user.passwordResetExpires = Date.now() + 20 * 60 * 1000; // 20 minutes
   await user.save({ validateBeforeSave: false });
 
 
-  const setupLink=`${process.env.FRONTEND_URL}/reset-password/${rawToken}`
+  const setupLink = `${process.env.FRONTEND_URL}/reset-password/${rawToken}`
 
   try {
     await sendEmail({
-      to:user.email,
-      subject:"Set your password to activate your account.",
+      to: user.email,
+      subject: "Set your password to activate your account.",
       text:
-      `Hi ${user.name},\n\n` +
+        `Hi ${user.name},\n\n` +
         `Here is your new link to set your password. It expires in 48 hours:\n` +
         `${setupLink}\n\n` +
         `Your username is ${user.username}.\n`,
     })
   } catch (error) {
-     console.error("Resend invite email failed:", error.message);
+    console.error("Resend invite email failed:", error.message);
     throw new ApiError(500, "Could not send the invite email. Try again later.");
   }
-   return res
+  return res
     .status(200)
     .json(new ApiResponse(200, null, "Invite email sent again."));
 
 })
 // Owner can cancel invite or togetherly delete user .
-const cancelInvite=asyncHandler(async (req,res) => {
-  const {userId}=req.params
-  if(!mongoose.isValidObjectId(userId)){
-    throw new ApiError(400,"Invalid user Id .");
+const cancelInvite = asyncHandler(async (req, res) => {
+  const { userId } = req.params
+  if (!mongoose.isValidObjectId(userId)) {
+    throw new ApiError(400, "Invalid user Id .");
   }
-  const user =await User.findOne({
-    _id:userId,
-    organisationId:req.user.organisationId,
+  const user = await User.findOne({
+    _id: userId,
+    organisationId: req.user.organisationId,
   });
-  if(!user){
-    throw new ApiError(404,"User not found.")
+  if (!user) {
+    throw new ApiError(404, "User not found.")
   }
-  if(!user.mustChangePassword){
-    throw new ApiError(400,"User already activated this account .");
+  if (!user.mustChangePassword) {
+    throw new ApiError(400, "User already activated this account .");
   }
-  await User.deleteOne({_id:user._id});
+  await User.deleteOne({ _id: user._id });
   return res
-  .status(200)
-  .json(new ApiResponse(200,null,"Invite cancelled and user removed."))
-}) 
+    .status(200)
+    .json(new ApiResponse(200, null, "Invite cancelled and user removed."))
+})
 // Update data like name username or phone.
-const updateMyProfile=asyncHandler(async(req,res)=>{
-  const {username,name,phone}=req.body
-  const updates={};
-  if(name!==undefined){
-    if(!String(name).trim())throw new ApiError(400, "Name cannot be empty.");
-    updates.name=String(name).trim();
+const updateMyProfile = asyncHandler(async (req, res) => {
+  const { username, name, phone } = req.body
+  const updates = {};
+  if (name !== undefined) {
+    if (!String(name).trim()) throw new ApiError(400, "Name cannot be empty.");
+    updates.name = String(name).trim();
   }
-   if(phone!==undefined){
-    if(!String(phone).trim())throw new ApiError(400, "Phone cannot be empty.");
-    updates.phone=String(phone).trim();
+  if (phone !== undefined) {
+    if (!String(phone).trim()) throw new ApiError(400, "Phone cannot be empty.");
+    updates.phone = String(phone).trim();
   }
-  if(username!==undefined){
-    const cleanusername=String(username).toLowerCase().trim();
-    if(!cleanusername) throw new ApiError(400,"User name cannot be empty.")
-    updates.username=String(username).trim();
+  if (username !== undefined) {
+    const cleanusername = String(username).toLowerCase().trim();
+    if (!cleanusername) throw new ApiError(400, "User name cannot be empty.")
+    updates.username = String(username).trim();
   }
-console.log(username)
-  if(Object.keys(updates).length===0){
-    throw new ApiError(400,"Nothing to update.")
+  console.log(username)
+  if (Object.keys(updates).length === 0) {
+    throw new ApiError(400, "Nothing to update.")
   }
   try {
-    const user=await User.findByIdAndUpdate(req.user._id,
-    {
-      $set:updates
-    },
-    {
-      new:true,
-      runValidators:true
-    }).select("-password -refreshToken")
+    const user = await User.findByIdAndUpdate(req.user._id,
+      {
+        $set: updates
+      },
+      {
+        new: true,
+        runValidators: true
+      }).select("-password -refreshToken")
     console.log(user)
     return res
-    .status(200)
-    .json(new ApiResponse(200,user,"details updated successfully."))
+      .status(200)
+      .json(new ApiResponse(200, user, "details updated successfully."))
   } catch (error) {
-    if(error.code===11000){
-      throw new ApiError(409,"This username is already exist")
+    if (error.code === 11000) {
+      throw new ApiError(409, "This username is already exist")
     }
     throw error;
   }
-  
+
 })
 // learn paginate before executing it .
-const getorganisationUsers=asyncHandler(async (req,res) => {
+const getorganisationUsers = asyncHandler(async (req, res) => {
 
-  const page=Math.max(parseInt(req.query.page) || 1,1);
-  const limit=Math.min(Math.max(parseInt(req.query.limit)||10,1),50);
-  const {search,role}=req.query;
+  const page = Math.max(parseInt(req.query.page) || 1, 1);
+  const limit = Math.min(Math.max(parseInt(req.query.limit) || 10, 1), 50);
+  const { search, role } = req.query;
 
-  
-  const filter={
-    organisationId:req.user.organisationId
-  }
- 
-  if(role){
-    if(!ROLES.includes(role))throw new ApiError(400,"Invalid role filter.");
-    
-    filter.role=role
-  }
-  if(search && search.trim()){
-    const regex= new RegExp(escapeRegex(search.trim()),"i")
-    filter.$or=[{name:regex},{email:regex}];
+
+  const filter = {
+    organisationId: req.user.organisationId
   }
 
-  const [users,total]=await Promise.all([
+  if (role) {
+    if (!ROLES.includes(role)) throw new ApiError(400, "Invalid role filter.");
+
+    filter.role = role
+  }
+  if (search && search.trim()) {
+    const regex = new RegExp(escapeRegex(search.trim()), "i")
+    filter.$or = [{ name: regex }, { email: regex }];
+  }
+
+  const [users, total] = await Promise.all([
     User
-    .find(filter)
-    .select("-password -refreshToken -passwordResetToken -passwordResetExpires")
-    .skip((page-1)*limit)
-    .limit(limit)
-    .sort({createdAt:-1}),
+      .find(filter)
+      .select("-password -refreshToken -passwordResetToken -passwordResetExpires")
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .sort({ createdAt: -1 }),
     User.countDocuments(filter),
   ])
-  
+
   return res
-  .status(200)
-  .json(new ApiResponse(200,
-    {
-      users,
-      pagination:{
-        page,
-        total,
-        totalPages:Math.ceil(total/limit),
-        limit
-      }
-    },"User fetched Successfully."
-))
+    .status(200)
+    .json(new ApiResponse(200,
+      {
+        users,
+        pagination: {
+          page,
+          total,
+          totalPages: Math.ceil(total / limit),
+          limit
+        }
+      }, "User fetched Successfully."
+    ))
 })
 // check it before use .
-const getUserProfile=asyncHandler(async(req,res)=>{
+const getUserProfile = asyncHandler(async (req, res) => {
   const username = String(req.params.username || "").toLowerCase().trim();
-if (!username) {
-  throw new ApiError(400, "Username is required.");
-}
-  const user=await User.findOne({
+  if (!username) {
+    throw new ApiError(400, "Username is required.");
+  }
+  const user = await User.findOne({
     username,
-    organisationId:req.user.organisationId
+    organisationId: req.user.organisationId
   }).select("-password  -refreshToken -passwordResetToken -passwordResetExpires")
-  if(!user){
-    throw new ApiError(404,"user Not found");    
+  if (!user) {
+    throw new ApiError(404, "user Not found");
   }
   return res
-  .status(200)
-  .json(new ApiResponse(200,user,"User fetched successfully."))
+    .status(200)
+    .json(new ApiResponse(200, user, "User fetched successfully."))
 })
 // Logout the current user.
-const logoutUser=asyncHandler(async(req,res)=>{
-  await User.findByIdAndUpdate(req.user._id,{
-    $unset:{
-      refreshToken:1
+const logoutUser = asyncHandler(async (req, res) => {
+  await User.findByIdAndUpdate(req.user._id, {
+    $unset: {
+      refreshToken: 1
     }
-  },{
-    new:true
+  }, {
+    new: true
   })
-  const options={
-    httpOnly:true,
-    secure:true,
+  const options = {
+    httpOnly: true,
+    secure: true,
   }
   return res
-  .status(200)
-  .clearCookie("accessToken",options)
-  .clearCookie("refreshToken",options)
-  .json(new ApiResponse(200,{},"Userlogout successfully."))
+    .status(200)
+    .clearCookie("accessToken", options)
+    .clearCookie("refreshToken", options)
+    .json(new ApiResponse(200, {}, "Userlogout successfully."))
 })
 // Toggle the active status of current user .
 const toggleUserActive = asyncHandler(async (req, res) => {
@@ -699,22 +719,22 @@ const toggleUserActive = asyncHandler(async (req, res) => {
   );
 });
 export {
-    // sendEmail,
-    
-    registerorganisation,
-    loginUser,
-    refreshToken,
-    createUserViaorganisation,
-    chnagePassword,
-    forgotPassword,
-    resetPassword,
-    resendInvite,
-    cancelInvite,
-    getUserProfile,
-    getorganisationUsers,
-    updateMyProfile,
-    toggleUserActive,
-    changeUserRole,
-    logoutUser
-    
+  // sendEmail,
+
+  registerorganisation,
+  loginUser,
+  refreshToken,
+  createUserViaorganisation,
+  chnagePassword,
+  forgotPassword,
+  resetPassword,
+  resendInvite,
+  cancelInvite,
+  getUserProfile,
+  getorganisationUsers,
+  updateMyProfile,
+  toggleUserActive,
+  changeUserRole,
+  logoutUser, getMyProfile
+
 }

@@ -17,7 +17,7 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | null>(null);
 
 export function AuthProvider({children}:{children:ReactNode}){
-    const [user,setUser]=useState(()=>{
+    const [user,setUser]=useState<User|null>(()=>{
         const saved=localStorage.getItem("user");
         return saved ?JSON.parse(saved):null;
     })

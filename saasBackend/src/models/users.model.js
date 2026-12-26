@@ -38,6 +38,13 @@ const userSchema=new Schema({
       enum: ["Owner", "Admin", "Hr", "Manager", "Employee"],
       default: "Employee",
     },
+    avatar: {
+            type: String, // cloudinary url
+            required: true,
+        },
+    coverImage: {
+            type: String, // cloudinary url
+        },
     organisationId:{
         type: mongoose.Schema.Types.ObjectId,
         ref:"organisation",

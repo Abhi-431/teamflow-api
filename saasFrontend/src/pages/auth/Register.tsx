@@ -1,8 +1,19 @@
 import React, { useState } from 'react'
-import api from "../services/api"
+import api from "../../api/auth.api"
 import { Link, useNavigate } from 'react-router-dom'
 import axios from 'axios'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../../context/AuthContext'
+type FormFields = {
+  organisationName: string;
+  name: string;
+  username: string;
+  email: string;
+  phone: string;
+  password: string;
+  confirmPassword: string;
+  avatar: File | null;
+  coverImage: File | null;
+};
 const Register = () => {
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -15,11 +26,22 @@ const Register = () => {
     phone: "",
     password: "",
     confirmPassword: "",
+    avatar: null as File | null,
+    coverImage: null as File | null,
   })
 
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('');
+  const handleImageChange = (
+  e: React.ChangeEvent<HTMLInputElement>
+) => {
+  const file = e.target.files?.[0] || null;
 
+  setForm((prev) => ({
+    ...prev,
+    [e.target.name]: file,
+  }));
+};
   const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError('');
@@ -56,15 +78,22 @@ const Register = () => {
   const inputClass =
     "w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-violet-300";
   const labelClass = "block text-sm text-gray-600 mb-1";
-  const fields: { name: keyof typeof form; label: string; type: string }[] = [
-    { name: "organisationName", label: "organisation Name", type: "text" },
-    { name: "name", label: "Your Name", type: "text" },
-    { name: "username", label: "Username", type: "text" },
-    { name: "email", label: "Email", type: "email" },
-    { name: "phone", label: "Phone", type: "tel" },
-    { name: "password", label: "Password", type: "password" },
-    { name: "confirmPassword", label: "Confirm Password", type: "password" },
-  ];
+ const fields: {
+  name: keyof Pick<FormFields,
+    "organisationName" | "name" | "username" |
+    "email" | "phone" | "password" | "confirmPassword"
+  >;
+  label: string;
+  type: string;
+}[] = [
+  { name: "organisationName", label: "Organisation Name", type: "text" },
+  { name: "name", label: "Full Name", type: "text" },
+  { name: "username", label: "Username", type: "text" },
+  { name: "email", label: "Email", type: "email" },
+  { name: "phone", label: "Phone", type: "text" },
+  { name: "password", label: "Password", type: "password" },
+  { name: "confirmPassword", label: "Confirm Password", type: "password" },
+];
   return (
     <div className='min-h-screen  flex items-center justify-center bg-[#080b14] p-4' >
       <div className='w-full max-w-md max-h-[85vh] overflow-y-auto hide-scrollbar
@@ -87,15 +116,35 @@ rounded-2xl p-6 shadow-2xl'>
             <div key={f.name}>
               <label className={labelClass}>{f.label}</label>
               <input
-                type={f.type}
+                key={f.name}
+                type="text"
                 name={f.name}
+                placeholder={f.label}
                 value={form[f.name]}
                 onChange={handleChange}
-                required
-                className={inputClass}
               />
             </div>
           ))}
+          <div>
+            <label className={labelClass}>Profile Avatar</label>
+            <input
+              type="file"
+              name="avatar"
+              accept="image/*"
+              onChange={handleImageChange}
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <label className={labelClass}>Profile Avatar</label>
+            <input
+              type="file"
+              name="avatar"
+              accept="image/*"
+              onChange={handleImageChange}
+              className={inputClass}
+            />
+          </div>
           {error && <p className="text-sm text-red-600">{error}</p>}
 
           <button
