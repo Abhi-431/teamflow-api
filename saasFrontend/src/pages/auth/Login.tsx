@@ -1,31 +1,32 @@
-import React from 'react'
-import { useState } from 'react';
-import axios from 'axios';
-import api from '../../api/auth.api';
-import { useAuth } from '../../context/AuthContext';
-import { useNavigate } from 'react-router-dom';
-import { Link } from 'react-router-dom';
+import { useState, type ChangeEvent, type FormEvent } from "react";
+import { Link, Navigate, useLocation } from "react-router-dom";
+import { useAuth } from "../../hooks/useAuth";
+import { getErrorMessage } from "../../utils/getErrorMessage";
+
 
 
 
 const Login = () => {
-    const {login}=useAuth();
-    const navigate=useNavigate();
-
-    
+    const {login,loading,user}=useAuth();
+ const location = useLocation();
+      const from =
+    (location.state as { from?: { pathname: string } } | null)?.from?.pathname ??
+    "/dashboard";
     const [loginType, setLoginType] = useState<'org' | 'member'>('org');
     const [form, setForm] = useState({ orgName: '', email: '', password: '' });
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState('');
+    const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
     
     
+  // already logged in: skip the form
+  if (!loading && user) return <Navigate to={from} replace />;
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setForm({ ...form, [e.target.name]: e.target.value });
     };
 
     const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setLoading(true);
+    setSubmitting(true);
     setError('');
 
     const url =
@@ -37,20 +38,12 @@ const Login = () => {
         : { email: form.email, password: form.password };
 
     try {
-      const {data}= await api.post("/users/login",{
-         email: form.email,
-         password: form.password,
-      });
-      login(data.data.accesstoken,data.data.user);
-      navigate(data.data.user.mustChangePassword ? "/set-password" : "/");
+      await login({ email: form.email.trim(), password: form.password });
+      // the user is now set in the context, and the Navigate above takes over
     } catch (err) {
-  if (axios.isAxiosError(err)) {
-        setError(err.response?.data?.message || "Login failed");
-      } else {
-        setError("Something went wrong");
-      }
-} finally {
-      setLoading(false);
+      setError(getErrorMessage(err));
+    } finally {
+      setSubmitting(false);
     }
 };
     const tabClass = (type:string) =>
@@ -121,9 +114,9 @@ const Login = () => {
             {error && <p className='text-sm text-red-600 '>{error}</p>}
             <button
              type='submit'
-             disabled={loading}
+             disabled={submitting}
              className="w-full bg-violet-600 hover:bg-violet-500 disabled:opacity-60 text-white py-2 rounded-lg transition">
-                 {loading ? 'Signing in...' : 'Sign in'}
+                 {submitting ? 'Signing in...' : 'Sign in'}
             </button>
            
         </form>

@@ -5,9 +5,12 @@ import App from './App.tsx'
 import { BrowserRouter } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext.tsx'
 createRoot(document.getElementById('root')!).render(
-<BrowserRouter>
+<StrictMode>
+  <BrowserRouter>
   <AuthProvider>
     <App />
   </AuthProvider>
 </BrowserRouter>
+</StrictMode>
+
 )

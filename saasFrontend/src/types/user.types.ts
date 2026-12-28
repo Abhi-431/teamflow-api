@@ -16,6 +16,8 @@ export interface User {
   role: Role;
   organisationId: string;
   isActive: boolean;
+  avatar: string;          // required, because the backend rejects a signup without one
+  coverImage?: string;  
   createdAt: string;
   updatedAt: string;
 }
@@ -43,14 +45,17 @@ export interface LoginPayload {
   password: string;
 }
 
-export interface RegisterOrganizationPayload {
-  organizationName: string;
+export interface RegisterOrganisationPayload {
+  organisationName: string;
   name: string;
   username: string;
   email: string;
   password: string;
   phone: string;
+ avatar: File;                 // was string
+  coverImage?: File | null;     // was string
 }
+
 
 export interface InviteMemberPayload {
   name: string;

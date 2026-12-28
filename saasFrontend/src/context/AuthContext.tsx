@@ -1,12 +1,12 @@
 import React, { createContext,useContext,useEffect,useState, type ReactNode } from "react";
-import type { LoginPayload, RegisterOrganizationPayload ,User} from "../types/user.types";
+import type { LoginPayload, RegisterOrganisationPayload ,User} from "../types/user.types";
 import { getMeRequest, loginRequest, logoutrequest, registerOrganisationRequest} from "../api/auth.api";
 import { setAuthFailureHandler } from "../api/axios";
 interface AuthContextValue {
    user: User | null;
   loading: boolean; // true until we know whether someone is logged in
   login: (payload: LoginPayload) => Promise<User>;
-  registerOrganization: (payload: RegisterOrganizationPayload) => Promise<User>;
+  registerOrganization: (payload: RegisterOrganisationPayload) => Promise<User>;
   logout: () => Promise<void>;
 }
 
@@ -38,7 +38,7 @@ export function AuthProvider({children}:{children:ReactNode}){
       setUser(u);
       return u;
 };
-const registerOrganization = async (payload:RegisterOrganizationPayload)=>{
+const registerOrganization = async (payload:RegisterOrganisationPayload)=>{
       const u=await registerOrganisationRequest(payload);
       setUser(u);
       return u;

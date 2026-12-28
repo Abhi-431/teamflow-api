@@ -1,8 +1,9 @@
-import React, { useState } from 'react'
-import api from "../../api/auth.api"
+import React from 'react'
+import { useState, type ChangeEvent, type FormEvent } from "react";
 import { Link, useNavigate } from 'react-router-dom'
 import axios from 'axios'
-import { useAuth } from '../../context/AuthContext'
+import { useAuth } from '../../hooks/useAuth';
+import { getErrorMessage } from '../../utils/getErrorMessage';
 type FormFields = {
   organisationName: string;
   name: string;
@@ -15,10 +16,10 @@ type FormFields = {
   coverImage: File | null;
 };
 const Register = () => {
-  const { login } = useAuth();
+  const { registerOrganization ,user,loading} = useAuth();
   const navigate = useNavigate();
-  const [registerType, setRegisterType] = useState('org')
-  const [form, setForm] = useState({
+
+  const [form, setForm] = useState<FormFields>({
     organisationName: "",
     name: "",
     username: "",
@@ -26,14 +27,14 @@ const Register = () => {
     phone: "",
     password: "",
     confirmPassword: "",
-    avatar: null as File | null,
-    coverImage: null as File | null,
+    avatar: null,
+    coverImage: null,
   })
 
-  const [loading, setLoading] = useState(false)
+  const [submitting,setSubmitting]=useState<boolean>(false)
   const [error, setError] = useState('');
   const handleImageChange = (
-  e: React.ChangeEvent<HTMLInputElement>
+  e: ChangeEvent<HTMLInputElement>
 ) => {
   const file = e.target.files?.[0] || null;
 
@@ -42,34 +43,30 @@ const Register = () => {
     [e.target.name]: file,
   }));
 };
-  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError('');
-    if (form.password.length < 8) {
-      setError("Password must be at least 8 characters");
-      return;
-    }
-    if (form.password !== form.confirmPassword) {
-      setError("Passwords do not match");
-      return;
-    }
-    setLoading(true);
+    if (form.password.length < 8) return setError("Password must be at least 8 characters.");
+    if (form.password !== form.confirmPassword) return setError("Passwords do not match.");
+    if (!form.avatar) return setError("Please choose a profile picture.");
 
+    setSubmitting(true);
     try {
 
       const { confirmPassword, ...payload } = form;
-      const { data } = await api.post("/users/register-org", payload);
-      login(data.accessToken, data.user)
-      navigate("/");
+      await registerOrganization({organisationName:form.organisationName.trim(),
+    name: form.name,
+    username: form.username,
+    email: form.email.trim(),
+    phone: form.phone,
+    password:form.password ,
+    avatar: form.avatar,
+    coverImage: form.coverImage})
+      navigate("/dashboard");
     } catch (err) {
-      console.error(err);
-      if (axios.isAxiosError(err)) {
-        setError(err.response?.data?.message || "Registration failed");
-      } else {
-        setError("Something went wrong");
-      }
+      setError(getErrorMessage(err))
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
   }
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -117,7 +114,7 @@ rounded-2xl p-6 shadow-2xl'>
               <label className={labelClass}>{f.label}</label>
               <input
                 key={f.name}
-                type="text"
+                type={f.type}
                 name={f.name}
                 placeholder={f.label}
                 value={form[f.name]}
@@ -136,23 +133,21 @@ rounded-2xl p-6 shadow-2xl'>
             />
           </div>
           <div>
-            <label className={labelClass}>Profile Avatar</label>
-            <input
-              type="file"
-              name="avatar"
-              accept="image/*"
-              onChange={handleImageChange}
-              className={inputClass}
-            />
+            <label className={labelClass}>Cover image (optional)</label>
+            <input type="file" 
+            name="coverImage"
+             accept="image/*" 
+             onChange={handleImageChange} 
+             className={inputClass} />
           </div>
           {error && <p className="text-sm text-red-600">{error}</p>}
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={submitting}
             className="w-full bg-violet-600 hover:bg-violet-500 disabled:opacity-60 text-white py-2 rounded-lg transition"
           >
-            {loading ? "Creating..." : "Create organisation"}
+            {submitting ? "Creating..." : "Create organisation"}
           </button>
 
         </form>

@@ -1,30 +1,33 @@
-import { useState } from 'react'
-import { BrowserRouter, Routes, Route } from 'react-router-dom'; 
-import './App.css'
+import { Routes, Route, Navigate } from "react-router-dom";
+import ProtectedRoute from "./routes/ProtectedRoute";
+import RoleRoute from "./routes/RoleRoute";
 import Login from './pages/auth/Login'
-import Register from './pages/auth/Register';
-import Dashboard from './pages/dashboard/Dashboard';
-import Home from './pages/Home';
-import Logout from './pages/auth/Logout';
-function App() {
+
+// placeholders for now; we replace them page by page
+const Placeholder = ({ title }: { title: string }) => (
+  <div className="p-8 text-xl">{title}</div>
+);
+
+export default function App() {
   return (
-  
-  <Routes>
-    <Route path='/home' element={<Home/>}/>
-    <Route path="/login" element={<Login />} />
-    <Route path="/logout" element={<Logout />} />
-    <Route path="/register" element={<Register/>} />
-    <Route
-        path="/"
-        element={
-          
-            <Dashboard />
-        }
-      />
-  </Routes>
+    <Routes>
+      {/* public */}
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Placeholder title="Register page" />} />
 
+      {/* any logged-in user */}
+      <Route element={<ProtectedRoute />}>
+        <Route path="/dashboard" element={<Placeholder title="Dashboard" />} />
+        <Route path="/teams" element={<Placeholder title="Teams" />} />
 
-  )
+        {/* only Owner and Admin */}
+        <Route element={<RoleRoute allowedRoles={["Owner", "Admin"]} />}>
+          <Route path="/members" element={<Placeholder title="Members" />} />
+        </Route>
+      </Route>
+
+      <Route path="/" element={<Navigate to="/dashboard" replace />} />
+      <Route path="*" element={<Placeholder title="Page not found" />} />
+    </Routes>
+  );
 }
-
-export default App

@@ -33,7 +33,7 @@ const ALLOWED_ROLES = ["Owner", "Admin", "Manager", "Hr"];
 
 // Register organisation as an organisation owner.
 const registerorganisation = asyncHandler(async (req, res) => {
-  const { organisationName, name, username, email, password, phone } = req.body;
+  const { organisationName, name, username, email, password, phone} = req.body;
 
   // 1. validate input
   const fields = [organisationName, name, username, email, password, phone];

@@ -1,3 +1,5 @@
+import type { User } from "./user.types";
+
 export interface ApiResponse<T> {
   statusCode: number;
   data: T;
@@ -17,4 +19,9 @@ export interface ApiErrorBody {
   message: string;
   success?: boolean;
   errors?: unknown[];
+}
+export interface RegisterResponse {
+  message: string;
+  user: User;
+  accessToken: string;
 }

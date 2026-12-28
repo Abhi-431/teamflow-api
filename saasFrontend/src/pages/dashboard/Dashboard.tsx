@@ -2,7 +2,8 @@ import DashboardLayout from "../../layouts/DashboardLayout";
 import StatCard from "../../components/dashboard/StatCard";
 import RecentProject from "../../components/dashboard/RecentProject";
 import RecentTasks from "../../components/dashboard/RecentTask";
-import api from "../../api/auth.api";
+import { useAuth } from "../../hooks/useAuth";
+// import api from "../../api/auth.api";
 import { useState,useEffect } from "react";
 import {
   Users,
@@ -11,24 +12,10 @@ import {
   ListTodo,
 } from "lucide-react";
 
-interface User {
-  _id: string;
-  name: string;
-  email: string;
-  role: string;
-}
 const Dashboard = () => {
-  const [user, setUser] = useState<User | null>(null);
+  const {user,logout} = useAuth()
 
-  useEffect(() => {
-    const fetchUser = async () => {
-      const response = await api.get("/users/me");
-
-      setUser(response.data.data);
-    };
-
-    fetchUser();
-  }, []);
+  
   return (
     <DashboardLayout>
 
