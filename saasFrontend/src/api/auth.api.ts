@@ -21,14 +21,13 @@ export const registerOrganisationRequest = async (
   if (payload.coverImage) formData.append("coverImage", payload.coverImage);
 
   // no manual Content-Type: axios adds the multipart header with its boundary itself
-  const { data } = await api.post<RegisterResponse>("/users/register", formData);
+  const { data } = await api.post<RegisterResponse>("/users/register-org", formData);
   return data.user;
 };
 export const getMeRequest=async():Promise<User>=>{
-    const {data}=await api.post<ApiResponse<{user:User}>>("/users/me");
-    return data.data.user;
+    const {data}=await api.get<ApiResponse<User>>("/users/me");
+    return data.data;
 }
 export const logoutrequest=async():Promise<void>=>{
     await api.post("/users/logout");
-   
 }

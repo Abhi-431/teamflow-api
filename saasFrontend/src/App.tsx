@@ -2,6 +2,8 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import ProtectedRoute from "./routes/ProtectedRoute";
 import RoleRoute from "./routes/RoleRoute";
 import Login from './pages/auth/Login'
+import Register from "./pages/auth/Register";
+import Dashboard from "./pages/dashboard/Dashboard";
 
 // placeholders for now; we replace them page by page
 const Placeholder = ({ title }: { title: string }) => (
@@ -13,11 +15,11 @@ export default function App() {
     <Routes>
       {/* public */}
       <Route path="/login" element={<Login />} />
-      <Route path="/register" element={<Placeholder title="Register page" />} />
+      <Route path="/register" element={<Register/>} />
 
       {/* any logged-in user */}
       <Route element={<ProtectedRoute />}>
-        <Route path="/dashboard" element={<Placeholder title="Dashboard" />} />
+        <Route path="/dashboard" element={<Dashboard/>} />
         <Route path="/teams" element={<Placeholder title="Teams" />} />
 
         {/* only Owner and Admin */}

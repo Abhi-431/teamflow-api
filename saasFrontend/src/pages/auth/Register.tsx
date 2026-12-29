@@ -116,7 +116,7 @@ rounded-2xl p-6 shadow-2xl'>
                 key={f.name}
                 type={f.type}
                 name={f.name}
-                placeholder={f.label}
+               className={inputClass}
                 value={form[f.name]}
                 onChange={handleChange}
               />

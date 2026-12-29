@@ -1,5 +1,5 @@
 import React from 'react'
-
+import { useAuth } from '../../hooks/useAuth';
 import { NavLink } from "react-router-dom";
 import {
   LayoutDashboard,
@@ -42,6 +42,15 @@ const menuItems = [
 ];
 
 const Sidebar = () => {
+  
+  const {user,logout}=useAuth();
+  const handleLogout=async()=>{
+    try {
+    await logout();
+  } catch (error) {
+    console.error("Logout failed:", error);
+  }
+  }
   return (
     <aside className='bg-[#0d1220] min-h-screen w-64 border border-r border-slate-800 flex flex-col '>
         {/* LOGO */}
@@ -85,20 +94,22 @@ const Sidebar = () => {
       <div className="p-4 border-t border-slate-800">
 
         <div className="flex items-center gap-3 p-2">
-          <div className="w-10 h-10 rounded-full bg-violet-600 flex items-center justify-center text-white font-semibold">
-            A
-          </div>
+         
+            <img src={user?.avatar}className='w-10 h-10 rounded-full bg-violet-600 flex items-center justify-center text-white font-semibold' alt="" />
+
 
           <div className="flex-1 min-w-0">
             <p className="text-sm font-semibold text-white truncate">
-              Abhishek
+              {user?.name}
             </p>
             <p className="text-xs text-slate-500">
-              Administrator
+              {user?.role}
             </p>
           </div>
 
-          <LogOut size={18} className="text-slate-400 cursor-pointer hover:text-white" />
+          <LogOut size={18} 
+          onClick={handleLogout}
+          className="text-red-400 cursor-pointer  hover:text-white" />
         </div>
 
       </div>

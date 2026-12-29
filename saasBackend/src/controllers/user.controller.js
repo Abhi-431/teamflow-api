@@ -10,7 +10,8 @@ import { generateTempPassword, generateUsername } from "../utility/generateUsern
 import { sendEmail } from "../utility/sendEmail.js";
 import { ROLES, CAN_ASSIGN, ROLE_RANK } from "../utility/roles.js";
 import crypto from "crypto"
-
+import { cookieOptions } from "../utility/cookieOptions.js";
+import { uploadOnCloudinary } from "../utility/cloudinary.js";
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // Access and refresh token created here.
 
@@ -33,8 +34,9 @@ const ALLOWED_ROLES = ["Owner", "Admin", "Manager", "Hr"];
 
 // Register organisation as an organisation owner.
 const registerorganisation = asyncHandler(async (req, res) => {
+  console.log("hello")
   const { organisationName, name, username, email, password, phone} = req.body;
-
+  console.log(req.body)
   // 1. validate input
   const fields = [organisationName, name, username, email, password, phone];
   if (fields.some((f) => !f || !String(f).trim())) {
@@ -59,8 +61,8 @@ const registerorganisation = asyncHandler(async (req, res) => {
   if (!avatarLocalPath) {
     throw new ApiError(400, "Avatar file is required");
   }
-  const avatar = await uploadONCloudinary(avatarLocalPath)
-  const coverImage = await uploadONCloudinary(CoverImageLocalPath)
+  const avatar = await uploadOnCloudinary(avatarLocalPath)
+  const coverImage = await uploadOnCloudinary(CoverImageLocalPath)
   if (!avatar) {
     throw new ApiError(400, "Avatar file is required");
   }
@@ -239,16 +241,13 @@ const loginUser = asyncHandler(async (req, res) => {
 
   return res
     .status(200)
-     .cookie("refreshToken", refreshToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-      path: "/api/v1/users/refresh-token",
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-    })
-    .json(new ApiResponse(200, {
-      user: loggedInUser, accessToken, refreshToken
-    }, "User loggedIn successfully."))
+    .cookie("accessToken", accessToken, cookieOptions)
+    .cookie("refreshToken", refreshToken, cookieOptions)
+    .json(
+        new ApiResponse(200, {
+            user: loggedInUser
+        }, "User logged in successfully.")
+    );
 });
 
 
@@ -276,17 +275,13 @@ const refreshToken = asyncHandler(async (req, res) => {
     const { accessToken, refreshToken: newRefreshToken } =
       await generateAccessAndRefreshToken(user._id);
 
-    return res
-      .status(200)
-
-      .cookie("refreshToken", newRefreshToken, options)
-      .json(
-        new ApiResponse(
-          200, {
-          accessToken, refreshToken: newRefreshToken
-        },
-          "Access token Refreshed"
-        ))
+return res
+    .status(200)
+    .cookie("accessToken", accessToken, cookieOptions)
+    .cookie("refreshToken", newRefreshToken, cookieOptions)
+    .json(
+        new ApiResponse(200, null, "Access token refreshed")
+    );
   } catch (error) {
     throw new ApiError(401, error?.message, "Invalid Refresh token");
   }
@@ -677,9 +672,9 @@ const logoutUser = asyncHandler(async (req, res) => {
   }
   return res
     .status(200)
-    .clearCookie("accessToken", options)
-    .clearCookie("refreshToken", options)
-    .json(new ApiResponse(200, {}, "Userlogout successfully."))
+    .clearCookie("accessToken", cookieOptions)
+    .clearCookie("refreshToken", cookieOptions)
+    .json(new ApiResponse(200, {}, "User logged out successfully."));
 })
 // Toggle the active status of current user .
 const toggleUserActive = asyncHandler(async (req, res) => {

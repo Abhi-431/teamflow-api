@@ -1,4 +1,5 @@
 import React from 'react'
+import ProfileDropdown from './ProfileDropdown'
 import { Search,Bell,UserRound } from 'lucide-react'
 const DashboardNavbar = () => {
   return (
@@ -29,9 +30,7 @@ const DashboardNavbar = () => {
         </button>
 
         {/* Profile */}
-        <div className="w-9 h-9 rounded-full bg-violet-600 flex items-center justify-center">
-          <UserRound size={19} className="text-white" />
-        </div>
+       <ProfileDropdown />
 
       </div>
     </header>

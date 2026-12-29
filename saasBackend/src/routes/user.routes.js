@@ -33,7 +33,8 @@ router.route("/register-org").post(upload.fields([
     }
 ]),registerorganisation);
 router.route("/login").post(loginUser);
-router.route("/refresh-token").post(refreshToken);router.route("/me").get(verifyJwt, getMyProfile);
+router.route("/refresh-token").post(refreshToken);
+router.route("/me").get(verifyJwt, getMyProfile);
 router.route("/create-user").post(verifyJwt, authorizeRoles("Owner", "Admin"), createUserViaorganisation);
 router.route("/cancel-invite/:userId").delete(verifyJwt,authorizeRoles("Owner","Admin"),cancelInvite);
 router.route("/resend-invite/:userId").post(verifyJwt,authorizeRoles("Owner","Admin"),resendInvite);

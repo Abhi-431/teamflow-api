@@ -1,8 +1,8 @@
 import mongoose, { isValidObjectId } from "mongoose";
 import { ApiError } from "../utility/ApiError.js";
 import { asyncHandler } from "../utility/AsyncHandler.js";
-import { User } from "./users.model.js";
-import { Team } from "./team.model.js";
+import { User } from "../models/users.model.js";
+import { Team } from "../models/team.model.js";
 import { ApiResponse } from "../utility/ApiResponse.js";
 import { canManageTeam, canViewTeam } from "../utility/teamAccess.js";
 
