@@ -36,7 +36,6 @@ const ALLOWED_ROLES = ["Owner", "Admin", "Manager", "Hr"];
 const registerorganisation = asyncHandler(async (req, res) => {
   console.log("hello")
   const { organisationName, name, username, email, password, phone} = req.body;
-  console.log(req.body)
   // 1. validate input
   const fields = [organisationName, name, username, email, password, phone];
   if (fields.some((f) => !f || !String(f).trim())) {
@@ -79,6 +78,7 @@ const registerorganisation = asyncHandler(async (req, res) => {
 
 
   let user;
+  
   try {
     user = await User.create({
       _id: userId,

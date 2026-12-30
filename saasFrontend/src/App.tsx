@@ -4,6 +4,7 @@ import RoleRoute from "./routes/RoleRoute";
 import Login from './pages/auth/Login'
 import Register from "./pages/auth/Register";
 import Dashboard from "./pages/dashboard/Dashboard";
+import Teams from "./components/teams/Teams";
 
 // placeholders for now; we replace them page by page
 const Placeholder = ({ title }: { title: string }) => (
@@ -20,7 +21,7 @@ export default function App() {
       {/* any logged-in user */}
       <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<Dashboard/>} />
-        <Route path="/teams" element={<Placeholder title="Teams" />} />
+        <Route path="/dashboard/teams" element={<Teams/>} />
 
         {/* only Owner and Admin */}
         <Route element={<RoleRoute allowedRoles={["Owner", "Admin"]} />}>

@@ -26,7 +26,7 @@ const menuItems = [
   },
   {
     name: "Teams",
-    path: "/teams",
+    path: "/dashboard/teams",
     icon: UsersRound,
   },
   {
