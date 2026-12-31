@@ -182,7 +182,7 @@ const createUserViaorganisation = asyncHandler(async (req, res) => {
   if (!employee) {
     throw new ApiError(401, "Unable to create a unique username try again after sometime.");
   }
-  const setupLink = `${process.env.FRONTEND_URL}/reset-password/${rawToken}`;
+  const setupLink = `${process.env.FRONTEND_URL}/${rawToken}/reset-password`;
   let emailSent = true;
   try {
     await sendEmail({
@@ -494,7 +494,7 @@ const resendInvite = asyncHandler(async (req, res) => {
   if (!mongoose.isValidObjectId(userId)) {
     throw new ApiError(400, "Invalid User Id .");
   }
-  const user = await User.findById({
+  const user = await User.findone({
     _id: userId,
     organisation: req.user.organisationId
   })
@@ -504,9 +504,12 @@ const resendInvite = asyncHandler(async (req, res) => {
   if (!user.mustChangePassword) {
     throw new ApiError(400, "User already activated his account ");
   }
+  const prevToken = user.passwordResetToken;
+  const prevExpires = user.passwordResetExpires;
+
   const rawToken = crypto.randomBytes(32).toString('hex')
   user.passwordResetToken = hashToken(rawToken);
-  user.passwordResetExpires = Date.now() + 20 * 60 * 1000; // 20 minutes
+  user.passwordResetExpires = Date.now() + 48 *60 * 60 * 1000; // 20 minutes
   await user.save({ validateBeforeSave: false });
 
 
@@ -523,6 +526,9 @@ const resendInvite = asyncHandler(async (req, res) => {
         `Your username is ${user.username}.\n`,
     })
   } catch (error) {
+    user.passwordResetToken = prevToken;
+    user.passwordResetExpires = prevExpires;
+    await user.save({ validateBeforeSave: false });
     console.error("Resend invite email failed:", error.message);
     throw new ApiError(500, "Could not send the invite email. Try again later.");
   }

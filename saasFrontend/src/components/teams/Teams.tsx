@@ -14,9 +14,8 @@ import {
 
 const Teams = () => {
   const {user,logout} = useAuth()
-
-  
   return (
+
     <DashboardLayout>
       {/* Dashboard Heading */}
       <div className="mb-8">

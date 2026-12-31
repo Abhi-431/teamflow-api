@@ -62,14 +62,22 @@ export interface InviteMemberPayload {
   email: string;
   phone: string;
 }
+export interface CreateUserResponse {
+  user: User;
+  emailSent: boolean;
+}
 
 export interface ChangeRolePayload {
   role: Role;
 }
 
-export interface SetPasswordPayload {
-  token: string;
+
+export interface ResetPasswordPayload {
   password: string;
+  confirmPassword?: string;
+}
+export interface ForgotPasswordPayload {
+  email:string;
 }
 
 // Query string for GET /users/members
@@ -78,4 +86,7 @@ export interface MembersQuery {
   limit?: number;
   search?: string;
   role?: Role;
+}
+export interface Message {
+  message?: String;
 }
