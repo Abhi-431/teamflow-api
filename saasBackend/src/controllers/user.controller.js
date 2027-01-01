@@ -10,7 +10,7 @@ import { generateTempPassword, generateUsername } from "../utility/generateUsern
 import { sendEmail } from "../utility/sendEmail.js";
 import { ROLES, CAN_ASSIGN, ROLE_RANK } from "../utility/roles.js";
 import crypto from "crypto"
-import { cookieOptions } from "../utility/cookieOptions.js";
+import { refreshCookieOptions,accessCookieOptions, clearCookieOptions } from "../utility/cookieOptions.js";
 import { uploadOnCloudinary } from "../utility/cloudinary.js";
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // Access and refresh token created here.
@@ -241,8 +241,8 @@ const loginUser = asyncHandler(async (req, res) => {
 
   return res
     .status(200)
-    .cookie("accessToken", accessToken, cookieOptions)
-    .cookie("refreshToken", refreshToken, cookieOptions)
+    .cookie("accessToken", accessToken, accessCookieOptions)
+    .cookie("refreshToken", refreshToken, refreshCookieOptions)
     .json(
         new ApiResponse(200, {
             user: loggedInUser
@@ -257,6 +257,7 @@ const refreshToken = asyncHandler(async (req, res) => {
   if (!token) {
     throw new ApiError(404, "Token not found.")
   }
+  console.log("Token got refresh")
 
   try {
     const decodeToken = jwt.verify(token, process.env.REFRESH_TOKEN_SECRET);
@@ -268,22 +269,23 @@ const refreshToken = asyncHandler(async (req, res) => {
       throw new ApiError(401, "Refresh Token is Expired or Invalid ");
 
     }
-    const options = {
-      httpOnly: true,
-      secure: true
-    }
     const { accessToken, refreshToken: newRefreshToken } =
       await generateAccessAndRefreshToken(user._id);
 
 return res
     .status(200)
-    .cookie("accessToken", accessToken, cookieOptions)
-    .cookie("refreshToken", newRefreshToken, cookieOptions)
+    .cookie("accessToken", accessToken, accessCookieOptions)
+    .cookie("refreshToken", newRefreshToken, refreshCookieOptions)
     .json(
         new ApiResponse(200, null, "Access token refreshed")
     );
   } catch (error) {
-    throw new ApiError(401, error?.message, "Invalid Refresh token");
+    res
+    .clearCookie("accessToken", clearCookieOptions)
+    .clearCookie("refreshToken", clearCookieOptions)
+    .clearCookie("refreshToken", { ...clearCookieOptions, path: "/api/v1/users/refresh-token" });
+
+  throw new ApiError(401, error?.message || "Invalid Refresh token");
   }
 })
 const getMyProfile = asyncHandler(async (req, res) => {

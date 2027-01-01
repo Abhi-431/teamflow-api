@@ -33,7 +33,7 @@ const Dashboard = () => {
     } 
 
  },[])
-const totalEmployees = members?.users?.length ?? 0;
+ const totalEmployees = members?.pagination?.total ?? members?.users?.length ?? 0;
   return (
     <DashboardLayout>
 
