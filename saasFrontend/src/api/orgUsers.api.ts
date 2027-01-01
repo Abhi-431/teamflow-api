@@ -1,4 +1,4 @@
-import api from "axios" ;
+import api from "./axios" ;
 import type { ChangeRolePayload, CreateUserResponse, InviteMemberPayload, MembersListData, MembersQuery, Role, User } from "../types/user.types";
 import type { ApiResponse } from "../types/api.types";
 

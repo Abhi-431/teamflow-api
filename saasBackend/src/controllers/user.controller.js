@@ -494,7 +494,7 @@ const resendInvite = asyncHandler(async (req, res) => {
   if (!mongoose.isValidObjectId(userId)) {
     throw new ApiError(400, "Invalid User Id .");
   }
-  const user = await User.findone({
+  const user = await User.findById({
     _id: userId,
     organisation: req.user.organisationId
   })

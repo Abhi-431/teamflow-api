@@ -3,8 +3,11 @@ import StatCard from "../../components/dashboard/StatCard";
 import RecentProject from "../../components/dashboard/RecentProject";
 import RecentTasks from "../../components/dashboard/RecentTask";
 import { useAuth } from "../../hooks/useAuth";
+import { getOrganisationMembers } from "../../api/orgUsers.api";
+import { type MembersListData } from "../../types/user.types";
 // import api from "../../api/auth.api";
 import { useState,useEffect } from "react";
+import { type LucideIcon } from "lucide-react";
 import {
   Users,
   UsersRound,
@@ -14,8 +17,23 @@ import {
 
 const Dashboard = () => {
   const {user,logout} = useAuth()
-  
-  
+    const [members,setMembers]=useState<MembersListData|null>()
+  const[loading,setLoading]=useState(true)
+ useEffect(()=>{
+ 
+ let active=true;
+      getOrganisationMembers()
+      .then((u)=>{
+        console.log("org members response:", u);
+        active && setMembers(u)})
+      .catch(()=>active && setMembers(null))
+      .finally(() => active && setLoading(false));
+    return ()=>{
+      active=false;
+    } 
+
+ },[])
+const totalEmployees = members?.users?.length ?? 0;
   return (
     <DashboardLayout>
 
@@ -33,7 +51,7 @@ const Dashboard = () => {
       {/* Statistics Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
 
-        <StatCard title="Total Employees" value={120} icon={Users} />
+        <StatCard title="Total Employees" value={totalEmployees} icon={Users} />
 
         <StatCard title="Total Teams" value={8} icon={UsersRound} />
 
