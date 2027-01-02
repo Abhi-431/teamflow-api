@@ -3,7 +3,7 @@ import StatCard from "../../components/dashboard/StatCard";
 import RecentProject from "../../components/dashboard/RecentProject";
 import RecentTasks from "../../components/dashboard/RecentTask";
 import { useAuth } from "../../hooks/useAuth";
-import { getOrganisationMembers } from "../../api/orgUsers.api";
+import { useOrgMembers } from "../../hooks/useOrgMembers";
 import { type MembersListData } from "../../types/user.types";
 // import api from "../../api/auth.api";
 import { useState,useEffect } from "react";
@@ -14,26 +14,37 @@ import {
   FolderKanban,
   ListTodo,
 } from "lucide-react";
+import type { TeamSummary } from "../../types/team.types";
+import { getTeams } from "../../api/teams.api";
 
 const Dashboard = () => {
   const {user,logout} = useAuth()
+  const {users}=useOrgMembers();
     const [members,setMembers]=useState<MembersListData|null>()
+    const [teams,setTeams]=useState<TeamSummary[]>([])
   const[loading,setLoading]=useState(true)
- useEffect(()=>{
  
- let active=true;
-      getOrganisationMembers()
-      .then((u)=>{
-        console.log("org members response:", u);
-        active && setMembers(u)})
-      .catch(()=>active && setMembers(null))
-      .finally(() => active && setLoading(false));
-    return ()=>{
+ useEffect(()=>{
+  let active=true;
+  getTeams()
+        .then((data) => {
+            console.log("TEAMS RECEIVED:", data);
+            setTeams(data);
+        })
+        .catch((error) => {
+            console.error("TEAM FETCH ERROR:", error);
+        })
+        .finally(() => setLoading(false));
+  return ()=>{
       active=false;
     } 
-
  },[])
- const totalEmployees = members?.pagination?.total ?? members?.users?.length ?? 0;
+ interface StatCardProps {
+    title: string;
+    value: number;
+}
+
+ const totalEmployees = users?.pagination?.total ?? users?.users?.length ?? 0;
   return (
     <DashboardLayout>
 
@@ -53,7 +64,7 @@ const Dashboard = () => {
 
         <StatCard title="Total Employees" value={totalEmployees} icon={Users} />
 
-        <StatCard title="Total Teams" value={8} icon={UsersRound} />
+        <StatCard title="Total Teams" value={teams?.length} icon={UsersRound} />
 
         <StatCard title="Active Projects" value={15} icon={FolderKanban} />
 

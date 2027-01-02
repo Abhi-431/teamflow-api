@@ -36,3 +36,6 @@ export interface AddTeamMemberPayload {
 export interface ChangeTeamManagerPayload {
   managerId: string;
 }
+export interface TeamQuery {
+  search?: string;
+}
